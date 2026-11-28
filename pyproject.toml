@@ -1,0 +1,108 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aioe3dc"
+dynamic = ["version"]
+description = "Asynchronous client for the local RSCP interface of E3/DC home power stations"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13"
+authors = [{ name = "Volker Richert" }]
+keywords = ["e3dc", "rscp", "s10", "home-assistant", "asyncio", "energy"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Home Automation",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "pytest-cov>=6.0",
+    "py3rijndael>=0.3.3",  # reference implementation for the cipher tests only
+]
+# exact pins so CI and pre-commit agree; Dependabot keeps them current
+dev = ["aioe3dc[test]", "mypy==2.4.1", "ruff==0.17.6", "pre-commit>=4.0"]
+
+[project.urls]
+Source = "https://github.com/volkerrichert/aioe3dc"
+Issues = "https://github.com/volkerrichert/aioe3dc/issues"
+Changelog = "https://github.com/volkerrichert/aioe3dc/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/aioe3dc/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+exclude = [".github", ".pre-commit-config.yaml"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aioe3dc"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.coverage.run]
+source = ["aioe3dc"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 90
+exclude_also = ["if TYPE_CHECKING:", "pragma: no cover"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["py3rijndael"]
+ignore_missing_imports = true
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "A", "ASYNC", "B", "BLE", "C4", "D", "E", "F", "FBT003", "G", "I", "ISC", "LOG",
+    "N", "PERF", "PGH", "PIE", "PL", "PT", "PTH", "PYI", "RET", "RSE", "RUF", "S",
+    "SIM", "SLF", "T20", "TC", "TRY", "UP", "W",
+]
+ignore = [
+    "D202",    # blank line after docstring
+    "D203",    # conflicts with D211
+    "D213",    # conflicts with D212
+    "PLR0913", # many arguments are fine for model constructors
+    "PLR2004", # magic values are protocol constants here
+    "TRY003",  # we build messages before raising
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "E501", "FBT003", "PLR0915", "S101", "S105", "S106", "SLF001", "TC"]
+"scripts/**" = ["D", "E501", "INP001", "PLR0915", "T20", "TC"]
+"src/aioe3dc/rscp/tags.py" = ["D", "E501", "N815", "RUF001"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+combine-as-imports = true
+known-first-party = ["aioe3dc"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
