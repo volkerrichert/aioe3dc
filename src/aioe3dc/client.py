@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 import logging
 from typing import TYPE_CHECKING, Literal, Self
 
@@ -440,13 +440,19 @@ class E3DCClient:
     ) -> HistoryData:
         """Return aggregated database values for ``span`` beginning at ``start``.
 
-        Naive datetimes are interpreted as UTC.
+        The database counts in the wall clock time of the device and expects the
+        start as that wall clock time encoded like UTC. ``start`` must therefore
+        be a naive datetime holding the wall clock time as seen by the device.
+
+        Raises:
+            ValueError: if ``start`` is timezone aware or ``span`` is not positive.
         """
+        if start.tzinfo is not None:
+            msg = "start must be a naive datetime in the wall clock time of the device"
+            raise ValueError(msg)
         if span <= timedelta(0):
             msg = "span must be positive"
             raise ValueError(msg)
-        if start.tzinfo is None:
-            start = start.replace(tzinfo=UTC)
         seconds = int(span.total_seconds())
         step = int(interval.total_seconds()) if interval is not None else seconds
         answer = await self._request_checked(
@@ -455,7 +461,7 @@ class E3DCClient:
                 _M(
                     RscpTag.DB_REQ_HISTORY_TIME_START,
                     RscpType.Uint64,
-                    int(start.timestamp()),
+                    int(start.replace(tzinfo=UTC).timestamp()),
                 ),
                 _M(RscpTag.DB_REQ_HISTORY_TIME_INTERVAL, RscpType.Uint64, step),
                 _M(RscpTag.DB_REQ_HISTORY_TIME_SPAN, RscpType.Uint64, seconds),
@@ -463,6 +469,27 @@ class E3DCClient:
         )
         summary = answer.find(RscpTag.DB_SUM_CONTAINER) or answer
         return HistoryData.from_message(summary, start, span)
+
+    async def get_period_history(
+        self, period: Literal["day", "month", "year"], day: date
+    ) -> HistoryData:
+        """Return the database totals of the calendar day, month or year of ``day``.
+
+        The database counts in the wall clock time of the device and expects the
+        start as that wall clock time, so ``day`` must be the date as seen by the
+        device. The span follows the calendar (month length, leap years).
+        """
+        if period == "day":
+            first = day
+            end = day + timedelta(days=1)
+        elif period == "month":
+            first = day.replace(day=1)
+            end = (first + timedelta(days=32)).replace(day=1)
+        else:
+            first = date(day.year, 1, 1)
+            end = date(day.year + 1, 1, 1)
+        start = datetime.combine(first, time())
+        return await self.get_history(start, end - first)
 
     # ------------------------------------------------------------------ farm
 
