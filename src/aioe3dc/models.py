@@ -373,6 +373,7 @@ class HistoryData:
     """Aggregated values from the internal database for a time span."""
 
     start: datetime
+    """Start of the span as naive wall clock time of the device."""
     span: timedelta
     autarky: float | None
     battery_power_in: float | None

@@ -67,7 +67,7 @@ asyncio.run(main())
 |---|---|
 | Farm | `get_farm_devices` (farm controller only) |
 | System | `get_system_info`, `poll`, `get_system_status`, `get_time_info`, `get_software_release`, `get_ip_address`, `get_remote_control_ip`, `get_saved_errors`, `get_sgready_state` |
-| EMS | `get_power_settings`, `set_power_limits`, `set_powersave`, `set_weather_regulated_charge`, `get_power_mode`, `set_power_mode`, `get_manual_charge`, `start_manual_charge`, `get_idle_periods`, `set_idle_periods`, `get_history` |
+| EMS | `get_power_settings`, `set_power_limits`, `set_powersave`, `set_weather_regulated_charge`, `get_power_mode`, `set_power_mode`, `get_manual_charge`, `start_manual_charge`, `get_idle_periods`, `set_idle_periods`, `get_history`, `get_period_history` |
 | Wallbox | `get_wallboxes`, `get_wallbox_data`, `get_wallbox_info`, `get_wallbox_ems_settings`, `set_wallbox_sun_mode`, `set_wallbox_schuko`, `set_wallbox_max_charge_current`, `toggle_wallbox_charging`, `toggle_wallbox_phases`, `set_battery_to_car_mode`, `set_battery_before_car_mode`, `set_wallbox_discharge_battery_until`, `set_wallbox_enforce_power_assignment` |
 | Devices | `get_batteries`, `get_battery_data`, `get_pvis`, `get_pvi_data`, `get_powermeters`, `get_powermeter_data` |
 | Home automation | `get_switches`, `set_switch` |
@@ -163,6 +163,7 @@ Observed on real systems (S10 E, P10 farm controller):
 | dicts with camelCase keys | frozen dataclasses with snake_case attributes |
 | `poll()` = 10 round trips | `poll()` = 1 round trip |
 | `get_db_data_timestamp(ts, span)` | `get_history(datetime, timedelta)` |
+| `get_db_data(date, "DAY" / "MONTH" / "YEAR")` | `get_period_history("day" / "month" / "year", date)` |
 | `rscpFindTag(...)[2]` | `RscpMessage.find_value(...)` / `find_int(...)` |
 | `"add": -add` (negated) | `additional_power` raw, negative = production |
 | `deratePercent` (×100) | `derate_at_percent_value` raw fraction |

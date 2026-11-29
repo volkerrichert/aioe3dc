@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `get_period_history`: database totals of a calendar day, month or year in
+  device wall clock time, with real month lengths and leap years
+
+### Changed
+
+- `get_history` only accepts a naive `start` (wall clock time of the device,
+  which is what the database expects) and raises `ValueError` for timezone
+  aware datetimes. Before, naive values were taken as UTC and aware ones
+  converted, which shifted the span by the UTC offset of the device.
+
 ## [0.1.0] - 2026-11-28
 
 Initial release: asyncio rewrite of the local RSCP part of python-e3dc.
