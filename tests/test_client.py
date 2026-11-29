@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 import struct
+from typing import Literal
 
 import pytest
 
@@ -357,13 +358,60 @@ async def test_history(server: FakeE3DC, client: E3DCClient) -> None:
 
     server.on(RscpTag.DB_REQ_HISTORY_DATA_DAY, handler)
     data = await client.get_history(NOW.replace(tzinfo=None), timedelta(days=1))
-    assert data.start == NOW
+    assert data.start == NOW.replace(tzinfo=None)
     assert data.autarky == 80.0
     assert data.solar_production == 25000.0
     assert data.grid_power_out == 1200.0
     assert data.consumption is None
     with pytest.raises(ValueError, match="positive"):
-        await client.get_history(NOW, timedelta(0))
+        await client.get_history(NOW.replace(tzinfo=None), timedelta(0))
+
+
+async def test_history_rejects_aware_start(
+    server: FakeE3DC, client: E3DCClient
+) -> None:
+    sent_before = len(server.received)
+    with pytest.raises(ValueError, match="naive"):
+        await client.get_history(NOW, timedelta(days=1))
+    assert len(server.received) == sent_before
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("day", date(2026, 3, 29), datetime(2026, 3, 29), 1),
+        ("month", date(2028, 2, 17), datetime(2028, 2, 1), 29),
+        ("month", date(2026, 12, 31), datetime(2026, 12, 1), 31),
+        ("year", date(2028, 7, 4), datetime(2028, 1, 1), 366),
+        ("year", date(2026, 7, 4), datetime(2026, 1, 1), 365),
+    ],
+)
+async def test_period_history(
+    server: FakeE3DC,
+    client: E3DCClient,
+    case: tuple[Literal["day", "month", "year"], date, datetime, int],
+) -> None:
+    period, day, start, days = case
+
+    def handler(request: RscpMessage) -> RscpMessage:
+        assert request.find_int(RscpTag.DB_REQ_HISTORY_TIME_START) == int(
+            start.replace(tzinfo=UTC).timestamp()
+        )
+        assert request.find_int(RscpTag.DB_REQ_HISTORY_TIME_INTERVAL) == days * 86400
+        assert request.find_int(RscpTag.DB_REQ_HISTORY_TIME_SPAN) == days * 86400
+        return M.container(
+            RscpTag.DB_HISTORY_DATA_DAY,
+            M.container(
+                RscpTag.DB_SUM_CONTAINER,
+                M(RscpTag.DB_DC_POWER, RscpType.Float32, 25000.0),
+            ),
+        )
+
+    server.on(RscpTag.DB_REQ_HISTORY_DATA_DAY, handler)
+    data = await client.get_period_history(period, day)
+    assert data.start == start
+    assert data.span == timedelta(days=days)
+    assert data.solar_production == 25000.0
 
 
 async def test_history_invalid_span(server: FakeE3DC, client: E3DCClient) -> None:
@@ -372,7 +420,7 @@ async def test_history_invalid_span(server: FakeE3DC, client: E3DCClient) -> Non
         error(RscpTag.DB_HISTORY_DATA_DAY, RscpError.UNKNOWN),
     )
     with pytest.raises(E3DCRequestError):
-        await client.get_history(NOW, timedelta(days=1))
+        await client.get_history(NOW.replace(tzinfo=None), timedelta(days=1))
 
 
 async def test_saved_errors(server: FakeE3DC, client: E3DCClient) -> None:

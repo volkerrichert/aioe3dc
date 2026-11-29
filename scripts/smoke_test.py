@@ -138,12 +138,16 @@ async def main() -> int:
                     lambda w=wallbox: client.get_wallbox_data(w.index),
                 )
 
-        from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+        from datetime import UTC, datetime  # noqa: PLC0415
 
-        today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-        await check(
-            "get_history(today)", lambda: client.get_history(today, timedelta(days=1))
-        )
+        # the device counts in its wall clock time, taken from the clock it reports
+        time_info = await client.get_time_info()
+        today = (time_info.local or datetime.now(UTC).replace(tzinfo=None)).date()
+        for period in ("day", "month", "year"):
+            await check(
+                f"get_period_history({period})",
+                lambda p=period: client.get_period_history(p, today),  # type: ignore[misc]
+            )
 
         batteries = await check("get_batteries", client.get_batteries) or []
         for battery in batteries:  # type: ignore[attr-defined]
