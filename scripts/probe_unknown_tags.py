@@ -20,7 +20,7 @@ device's configuration; issue #5 lost the RSCP password this way. Only run it
 on a system whose RSCP password you can set again on the display, with all
 other RSCP clients (Home Assistant, rscp2mqtt, ...) stopped.
 
-Known tags (everything in ``RscpTag``) and response tags are never sent. Every
+Known tags (``RscpTag`` without ``UNSAFE_REQUEST_TAGS``) and response tags are never sent. Every
 run appends one JSON line to ``probe_log.jsonl`` (see ``--log``).
 """
 
@@ -42,9 +42,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from _dotenv import load_dotenv
 
-from aioe3dc import E3DCClient, E3DCError, RscpMessage, RscpTag
+from aioe3dc import (
+    UNSAFE_REQUEST_TAGS,
+    E3DCClient,
+    E3DCError,
+    RscpMessage,
+    RscpTag,
+)
 
-_KNOWN = frozenset(int(tag) for tag in RscpTag)
+# known unsafe tags (e.g. 0x14 from #5) stay probeable to re-check them
+_KNOWN = frozenset(int(tag) for tag in RscpTag) - UNSAFE_REQUEST_TAGS
 _RESPONSE_FLAG = 0x00800000
 _FRAME_SIZE = 40  # items per frame, as in the scan of issue #5
 
@@ -64,7 +71,7 @@ def _parse_tags(specs: list[str], exclude: list[str]) -> list[int]:
     ]
 
 
-def _client() -> E3DCClient:
+def _client(*, allow_unsafe_requests: bool = False) -> E3DCClient:
     """Return a new client; every login check needs its own session."""
     return E3DCClient(
         os.environ["E3DC_HOST"],
@@ -72,6 +79,7 @@ def _client() -> E3DCClient:
         os.environ["E3DC_PASSWORD"],
         os.environ["E3DC_KEY"],
         port=int(os.environ.get("E3DC_PORT", "5033")),
+        allow_unsafe_requests=allow_unsafe_requests,
     )
 
 
@@ -97,7 +105,7 @@ async def _send(tags: list[int]) -> tuple[list[str], str]:
     """Send ``tags`` in one session, then check that session is still usable."""
     answers: list[str] = []
     try:
-        async with _client() as client:
+        async with _client(allow_unsafe_requests=True) as client:
             for start in range(0, len(tags), _FRAME_SIZE):
                 chunk = tags[start : start + _FRAME_SIZE]
                 reply = await client.request(*map(RscpMessage.request, chunk))

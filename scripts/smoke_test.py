@@ -49,6 +49,7 @@ _UNSAFE = (
     "CLEAN",
     "ADD",
     "COMMAND",
+    "WIPE",
 )
 
 
