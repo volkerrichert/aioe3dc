@@ -190,7 +190,7 @@ To check against a real system (read-only calls only):
 
 ```bash
 export E3DC_HOST=192.168.1.10 E3DC_USER=… E3DC_PASSWORD=… E3DC_KEY=…
-python scripts/smoke_test.py --debug
+python3 scripts/smoke_test.py --debug
 ```
 
 The debug log never contains the password or RSCP key.
