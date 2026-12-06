@@ -32,5 +32,5 @@ body:
     id: log
     attributes:
       label: Debug log
-      description: Output of `python scripts/smoke_test.py --debug` (relevant part)
+      description: Output of `python3 scripts/smoke_test.py --debug` (relevant part)
       render: text
