@@ -4,9 +4,9 @@ Usage::
 
     export E3DC_HOST=192.168.1.10 E3DC_USER=me@example.com \
            E3DC_PASSWORD=... E3DC_KEY=...
-    python scripts/smoke_test.py [--debug]
-    python scripts/smoke_test.py --probe EMSPR    # dump raw answers of a tag group
-    python scripts/smoke_test.py --probe EMSPR_REQ_GET_ACTIVE OVP_REQ_STATUS
+    python3 scripts/smoke_test.py [--debug]
+    python3 scripts/smoke_test.py --probe EMSPR    # dump raw answers of a tag group
+    python3 scripts/smoke_test.py --probe EMSPR_REQ_GET_ACTIVE OVP_REQ_STATUS
 
 Only *reading* calls are made (``--probe`` refuses tags that change state). Every call is run independently, so one
 failing call does not hide the results of the others.
@@ -28,6 +28,8 @@ if sys.version_info < (3, 13):  # noqa: UP036
 
 # allow running from a plain checkout without `pip install -e .`
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from _dotenv import load_dotenv
 
 from aioe3dc import E3DCClient, E3DCError, RscpMessage, RscpTag
 
@@ -76,6 +78,7 @@ async def main() -> int:
         help="only send these read requests (or tag groups) and print raw answers",
     )
     args = parser.parse_args()
+    load_dotenv()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO)
 
     client = E3DCClient(

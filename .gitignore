@@ -50,10 +50,14 @@ dmypy.json
 *.log
 pip-log.txt
 
-# Secrets / local config (e.g. E3DC_* for scripts/smoke_test.py)
+# Secrets / local config (E3DC_* for scripts/, template in .env.dist)
 .env
 .env.*
 !.env.example
+!.env.dist
+
+# output of scripts/probe_unknown_tags.py (contains device IPs)
+probe_log.jsonl
 
 # Editors / IDEs
 .vscode/
