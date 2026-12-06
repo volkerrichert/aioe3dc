@@ -36,8 +36,8 @@ def make_connection(server: FakeE3DC, *, allow: bool = False) -> RscpConnection:
 
 
 def test_wipe_tag_is_known_and_unsafe() -> None:
-    assert RscpTag.RSCP_REQ_WIPE_RSCP_PASSWORD == 0x00000014
-    assert RscpTag.RSCP_WIPE_RSCP_PASSWORD == 0x00800014
+    assert int(RscpTag.RSCP_REQ_WIPE_RSCP_PASSWORD) == 0x00000014
+    assert int(RscpTag.RSCP_WIPE_RSCP_PASSWORD) == 0x00800014
     assert RscpTag.RSCP_REQ_WIPE_RSCP_PASSWORD in UNSAFE_REQUEST_TAGS
     assert is_unsafe_tag(0x00000014)
 
