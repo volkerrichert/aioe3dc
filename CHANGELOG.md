@@ -8,7 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `scripts/probe_unknown_tags.py` to check whether requests to unknown tags
+  break the RSCP login; `.env` support for the scripts (template `.env.dist`)
+- `RscpTag.RSCP_REQ_WIPE_RSCP_PASSWORD` (`0x00000014`): undocumented tag that
+  wipes the device's RSCP password (#5)
+
 ### Changed
+
+- requests to tags in `UNSAFE_REQUEST_TAGS` and to unknown tags of the RSCP
+  base group (`0x00xxxxxx`) are refused with `E3DCUnsafeRequestError` before
+  anything is sent; opt in with `allow_unsafe_requests=True` (#5)
 
 ## [0.1.0] - 2026-11-29
 

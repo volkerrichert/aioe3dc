@@ -24,6 +24,7 @@ from .exceptions import (
     E3DCProtocolError,
     E3DCRequestError,
     E3DCTimeoutError,
+    E3DCUnsafeRequestError,
 )
 from .models import (
     BatteryData,
@@ -60,12 +61,14 @@ from .rscp import (
     RscpTag,
     RscpType,
 )
+from .rscp.safety import UNSAFE_REQUEST_TAGS, is_unsafe_tag
 
 __version__ = "0.1.0"
 
 __all__ = [
     "DEFAULT_PORT",
     "DEFAULT_TIMEOUT",
+    "UNSAFE_REQUEST_TAGS",
     "BatteryData",
     "BatteryInfo",
     "DcbData",
@@ -81,6 +84,7 @@ __all__ = [
     "E3DCProtocolError",
     "E3DCRequestError",
     "E3DCTimeoutError",
+    "E3DCUnsafeRequestError",
     "FarmDevice",
     "HistoryData",
     "HomeAutomationSwitch",
@@ -115,6 +119,7 @@ __all__ = [
     "WallboxEmsSettings",
     "WallboxInfo",
     "is_farm_controller_serial",
+    "is_unsafe_tag",
     "model_from_serial",
     "raise_for_error",
 ]

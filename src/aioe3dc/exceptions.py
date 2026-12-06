@@ -8,6 +8,7 @@ Hierarchy::
     ├── E3DCAuthenticationError    username / password rejected
     │   └── E3DCInvalidKeyError    RSCP key (encryption password) wrong
     ├── E3DCProtocolError          malformed data on the wire
+    ├── E3DCUnsafeRequestError     request refused locally, nothing was sent
     └── E3DCRequestError           device rejected a single request
         ├── E3DCNotAvailableError  value / device currently not available
         │   └── E3DCNotSupportedError  this device does not implement it at all
@@ -23,6 +24,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from .rscp.tags import RscpError, RscpTag
 
 
@@ -48,6 +51,26 @@ class E3DCInvalidKeyError(E3DCAuthenticationError):
 
 class E3DCProtocolError(E3DCError):
     """Received data that is not valid RSCP."""
+
+
+class E3DCUnsafeRequestError(E3DCError, ValueError):
+    """A request was refused locally because it can damage the device.
+
+    Raised before anything is sent for tags that are known to change the
+    device configuration (e.g. ``0x00000014`` wipes the RSCP password) and for
+    unknown tags of the RSCP base group. See :mod:`aioe3dc.rscp.safety`.
+    """
+
+    def __init__(self, tags: Sequence[RscpTag | int]) -> None:
+        """Initialize with the refused tags."""
+        names = ", ".join(
+            getattr(tag, "name", None) or f"0x{int(tag):08X}" for tag in tags
+        )
+        super().__init__(
+            f"refusing to send {names}: may wipe the RSCP password or change the "
+            "device configuration; pass allow_unsafe_requests=True to send anyway"
+        )
+        self.tags = tuple(tags)
 
 
 class E3DCRequestError(E3DCError):
