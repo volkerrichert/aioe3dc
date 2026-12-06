@@ -18,10 +18,12 @@ from .exceptions import (
     E3DCProtocolError,
     E3DCRequestError,
     E3DCTimeoutError,
+    E3DCUnsafeRequestError,
 )
 from .rscp.cipher import RscpCipher, derive_key
 from .rscp.codec import FrameReader, encode_frame
 from .rscp.message import RscpMessage, find_in
+from .rscp.safety import unsafe_tags
 from .rscp.tags import RscpError, RscpTag, RscpType
 
 if TYPE_CHECKING:
@@ -86,8 +88,15 @@ class RscpConnection:
         *,
         port: int = DEFAULT_PORT,
         timeout: float = DEFAULT_TIMEOUT,
+        allow_unsafe_requests: bool = False,
     ) -> None:
-        """Initialize the connection parameters (no I/O happens here)."""
+        """Initialize the connection parameters (no I/O happens here).
+
+        ``allow_unsafe_requests`` disables the local guard against requests
+        that can damage the device configuration (see
+        :mod:`aioe3dc.rscp.safety`). Only for exploring unknown tags on a
+        device whose RSCP password can be set again on its display.
+        """
         derive_key(rscp_key)  # validate early, raises ValueError if too long
         self._host = host
         self._port = port
@@ -95,6 +104,7 @@ class RscpConnection:
         self._password = password
         self._rscp_key = rscp_key
         self._timeout = timeout
+        self._allow_unsafe_requests = allow_unsafe_requests
 
         self._lock = asyncio.Lock()
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -178,10 +188,14 @@ class RscpConnection:
             E3DCConnectionError: network failure or timeout.
             E3DCAuthenticationError: login failed while (re)connecting.
             E3DCProtocolError: invalid data received.
+            E3DCUnsafeRequestError: a tag may damage the device (see
+                :mod:`aioe3dc.rscp.safety`); nothing was sent.
         """
         if not messages:
             msg = "at least one message is required"
             raise ValueError(msg)
+        if not self._allow_unsafe_requests and (unsafe := unsafe_tags(messages)):
+            raise E3DCUnsafeRequestError(unsafe)
         self._check_loop()
         async with self._lock:
             reused = self.connected

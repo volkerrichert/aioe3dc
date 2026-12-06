@@ -95,10 +95,21 @@ class E3DCClient:
         *,
         port: int = DEFAULT_PORT,
         timeout: float = DEFAULT_TIMEOUT,
+        allow_unsafe_requests: bool = False,
     ) -> None:
-        """Initialize the client (no I/O happens here)."""
+        """Initialize the client (no I/O happens here).
+
+        See :class:`~aioe3dc.connection.RscpConnection` for
+        ``allow_unsafe_requests``.
+        """
         self._connection = RscpConnection(
-            host, username, password, rscp_key, port=port, timeout=timeout
+            host,
+            username,
+            password,
+            rscp_key,
+            port=port,
+            timeout=timeout,
+            allow_unsafe_requests=allow_unsafe_requests,
         )
 
     # ------------------------------------------------------------------ lifecycle

@@ -84,6 +84,34 @@ answers = await e3dc.request(
 )
 ```
 
+### Requests that can damage the device
+
+A request without value is not automatically harmless. A value-less request to
+the undocumented tag `0x00000014` wipes the device's RSCP password
+([#5](https://github.com/volkerrichert/aioe3dc/issues/5)): the running session
+keeps working, but every later login fails with `E3DCInvalidKeyError`.
+
+aioe3dc therefore refuses, before anything is sent, requests to
+
+- the tags in `UNSAFE_REQUEST_TAGS` (currently `RSCP_REQ_WIPE_RSCP_PASSWORD`)
+- unknown tags of the RSCP base group (`0x00xxxxxx`, authentication and
+  encryption)
+
+with `E3DCUnsafeRequestError` (also a `ValueError`). To explore unknown tags
+anyway, create the client with `allow_unsafe_requests=True`, and only on a
+device whose RSCP password you can set again on its display.
+
+If the RSCP password was wiped (verified on an S10 E Pro, firmware
+P10_2026_442):
+
+1. Reboot the device (about 5 minutes). Until the reboot the display still
+   shows the RSCP password as set (green).
+2. After the reboot the RSCP password shows a red dot. Set it again on the
+   display.
+
+Neither a reboot alone nor setting the password again without a reboot
+restores the login.
+
 ### Errors
 
 ```
@@ -93,6 +121,7 @@ E3DCError
 ├── E3DCAuthenticationError    username / password rejected
 │   └── E3DCInvalidKeyError    RSCP key wrong
 ├── E3DCProtocolError          malformed data
+├── E3DCUnsafeRequestError     request refused locally, nothing sent
 └── E3DCRequestError           device rejected a single request
     ├── E3DCNotAvailableError  value currently not available
     │   └── E3DCNotSupportedError  device does not implement it (e.g. farm master)
