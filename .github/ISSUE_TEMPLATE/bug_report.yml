@@ -1,0 +1,36 @@
+name: Bug report
+description: Something does not work with your E3/DC system
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The debug log of `scripts/smoke_test.py --debug`
+        is the most helpful thing you can attach. It never contains your
+        password or RSCP key, but please remove serial numbers if you like.
+  - type: input
+    id: version
+    attributes:
+      label: aioe3dc version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: E3/DC model and firmware
+      description: e.g. S10 E, S10 X, farm controller; firmware from `get_system_info()`
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Debug log
+      description: Output of `python3 scripts/smoke_test.py --debug` (relevant part)
+      render: text
