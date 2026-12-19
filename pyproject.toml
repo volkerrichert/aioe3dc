@@ -33,7 +33,7 @@ test = [
     "py3rijndael>=0.3.3",  # reference implementation for the cipher tests only
 ]
 # exact pins so CI and pre-commit agree; Dependabot keeps them current
-dev = ["aioe3dc[test]", "mypy==2.4.1", "ruff==0.17.6", "pre-commit>=4.0"]
+dev = ["aioe3dc[test]", "mypy==2.5.0", "ruff==0.17.7", "pre-commit>=4.0"]
 
 [project.urls]
 Source = "https://github.com/volkerrichert/aioe3dc"
